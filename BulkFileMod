@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bulk File Modifier || Budi Sutomo</title>
+    <style>
+        /* CSS VARIABLES & RESET */
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --radius: 8px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); line-height: 1.6; padding: 2rem; display: flex; justify-content: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 800px; background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow); padding: 2rem; }
+        header { margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; }
+        h1 { font-size: 1.5rem; font-weight: 700; }
+        .subtitle { color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.5rem; }
+
+        /* FORM ELEMENTS */
+        .control-group { margin-bottom: 1.5rem; }
+        label { display: block; font-weight: 600; margin-bottom: 0.5rem; font-size: 0.9rem; }
+        input[type="text"], select { width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: var(--radius); font-size: 1rem; }
+        input[type="text"]:focus, select:focus { outline: none; border-color: var(--primary-color); }
+        input[type="text"]:disabled, select:disabled { background-color: #e2e8f0; cursor: not-allowed; }
+        
+        /* Radio Button Group Style */
+        .radio-group { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 0.5rem; background: #f8fafc; padding: 1rem; border-radius: var(--radius); border: 1px solid var(--border-color); }
+        .radio-item { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; }
+        .radio-item input { width: 1.2rem; height: 1.2rem; accent-color: var(--primary-color); flex-shrink: 0; }
+        .radio-item span { font-weight: normal; font-size: 0.95rem; }
+        .radio-desc { display: block; font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+
+        /* BUTTONS */
+        .btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.75rem 1.5rem; border: none; border-radius: var(--radius); font-weight: 600; cursor: pointer; transition: background 0.2s; font-size: 1rem; width: 100%; }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+        .btn-outline { background-color: transparent; border: 2px solid var(--primary-color); color: var(--primary-color); margin-bottom: 1.5rem; }
+        .btn:disabled { background-color: var(--text-secondary); cursor: not-allowed; border-color: var(--text-secondary); opacity: 0.7; }
+
+        /* LAYOUT */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .full-width { grid-column: span 2; }
+        
+        /* STATUS & PROGRESS */
+        #folderStatus { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 1rem; padding: 0.75rem; background: #f1f5f9; border-radius: var(--radius); }
+        #folderStatus.active { color: var(--success-color); background: #ecfdf5; font-weight: 600; }
+
+        /* PROGRESS BAR STYLE */
+        .progress-wrapper {
+            background-color: #e2e8f0;
+            border-radius: var(--radius);
+            height: 30px;
+            position: relative;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.2s ease-out;
+        }
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #1e293b;
+            z-index: 2;
+        }
+
+        /* LOG AREA */
+        .log-container { margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1rem; }
+        .log-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+        #logArea { background: #1e293b; color: #e2e8f0; padding: 1rem; border-radius: var(--radius); font-family: monospace; font-size: 0.85rem; height: 250px; overflow-y: auto; white-space: pre-wrap; }
+        
+        .log-entry { margin-bottom: 4px; }
+        .log-success { color: #4ade80; }
+        .log-error { color: #f87171; }
+        .log-info { color: #60a5fa; }
+        .log-warn { color: #fbbf24; }
+
+        /* WARNING BOX */
+        .browser-warning {
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 1rem;
+            border-radius: var(--radius);
+            margin-bottom: 1.5rem;
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .full-width { grid-column: span 1; }
+            body { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<main class="container">
+    <header>
+        <h1>Bulk File Modifier || Budi Sutomo</h1>
+        <p class="subtitle">Ubah nama, ekstensi, atau keduanya secara massal.</p>
+    </header>
+
+    <!-- Pesan Peringatan Browser -->
+    <div id="browserWarning" class="browser-warning">
+        <strong>Peringatan Kompatibilitas:</strong> Browser Anda tidak mendukung File System Access API.
+        <br>Silakan gunakan <strong>Google Chrome</strong> atau <strong>Microsoft Edge</strong> versi terbaru di Desktop.
+    </div>
+
+    <div id="folderStatus">
+        <span>📁</span> <span id="folderNameText">Belum ada folder yang dipilih</span>
+    </div>
+
+    <button id="btnSelectFolder" class="btn btn-outline">
+        Pilih Folder Sumber
+    </button>
+
+    <section id="configForm" style="opacity: 0.5; pointer-events: none; transition: opacity 0.3s;">
+        <div class="form-grid">
+            
+            <!-- MENU MODE PENAMAAN -->
+            <div class="control-group full-width">
+                <label>Mode Penamaan</label>
+                <div class="radio-group">
+                    <!-- Opsi 1 -->
+                    <label class="radio-item">
+                        <input type="radio" name="nameMode" value="rename" checked onchange="toggleMode()"> 
+                        <div>
+                            <span>Ubah Nama & Ekstensi (Massal)</span>
+                            <small class="radio-desc">Nama diganti + Nomor Urut, Ekstensi mengikuti pilihan.</small>
+                        </div>
+                    </label>
+                    
+                    <!-- Opsi 3 (BARU) -->
+                    <label class="radio-item">
+                        <input type="radio" name="nameMode" value="rename_keep_ext" onchange="toggleMode()"> 
+                        <div>
+                            <span>Ubah Nama (Tetap Ekstensi Asli)</span>
+                            <small class="radio-desc">Nama diganti + Nomor Urut, Ekstensi asli file TIDAK berubah.</small>
+                        </div>
+                    </label>
+
+                    <!-- Opsi 2 -->
+                    <label class="radio-item">
+                        <input type="radio" name="nameMode" value="keep" onchange="toggleMode()"> 
+                        <div>
+                            <span>Biarkan Nama Asli (Ganti Ekstensi)</span>
+                            <small class="radio-desc">Nama file tetap sama, hanya ekstensi yang berubah.</small>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Input Nama Dasar -->
+            <div class="control-group full-width" id="baseNameGroup">
+                <label for="baseName">Nama Dasar File</label>
+                <input type="text" id="baseName" placeholder="Contoh: berkas" value="berkas">
+            </div>
+
+            <!-- Dropdown Ekstensi -->
+            <div class="control-group">
+                <label for="extension">Ekstensi Baru</label>
+                <select id="extension">
+                    <option value=".txt">.txt (Text)</option>
+                    <option value=".jpg">.jpg (Image)</option>
+                    <option value=".png">.png (Image)</option>
+                    <option value=".pdf">.pdf (Document)</option>
+                    <option value="custom">Biarkan Asli (Custom)</option>
+                </select>
+            </div>
+
+            <!-- Info Jumlah File -->
+            <div class="control-group">
+                <label>Jumlah File</label>
+                <div id="fileCount" style="padding: 0.75rem; background: #f1f5f9; border-radius: var(--radius); font-weight: bold;">0 File</div>
+            </div>
+
+            <!-- MENU PROGRESS BAR -->
+            <div class="control-group full-width">
+                <label>Status Proses</label>
+                <div class="progress-wrapper">
+                    <div id="progressFill" class="progress-fill"></div>
+                    <div id="progressText" class="progress-text">0%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tombol Proses -->
+        <button id="btnProcess" class="btn btn-primary">
+            Proses File
+        </button>
+    </section>
+
+    <!-- Area Log -->
+    <div class="log-container">
+        <div class="log-header">
+            <h3>Log Proses</h3>
+            <button id="btnClearLog" style="background:none; border:none; color:var(--text-secondary); cursor:pointer;">Bersihkan</button>
+        </div>
+        <div id="logArea">Log siap. Menunggu akses folder...</div>
+    </div>
+</main>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        
+        // --- 1. CEK BROWSER ---
+        const btnSelectFolder = document.getElementById('btnSelectFolder');
+        const browserWarning = document.getElementById('browserWarning');
+
+        if (!('showDirectoryPicker' in window)) {
+            btnSelectFolder.disabled = true;
+            btnSelectFolder.innerText = "Browser Tidak Mendukung";
+            btnSelectFolder.style.borderColor = "red";
+            btnSelectFolder.style.color = "red";
+            browserWarning.style.display = 'block';
+            const logArea = document.getElementById('logArea');
+            logArea.innerHTML += `<div class="log-error">ERROR: Browser ini tidak mendukung API yang dibutuhkan. Gunakan Google Chrome atau Edge di Desktop.</div>`;
+            return; 
+        }
+
+        // --- 2. VARIABEL UTAMA ---
+        let directoryHandle = null;
+        let fileHandles = [];
+        
+        const btnProcess = document.getElementById('btnProcess');
+        const btnClearLog = document.getElementById('btnClearLog');
+        const configForm = document.getElementById('configForm');
+        const folderNameText = document.getElementById('folderNameText');
+        const fileCountDisplay = document.getElementById('fileCount');
+        const logArea = document.getElementById('logArea');
+        const inputBaseName = document.getElementById('baseName');
+        const baseNameGroup = document.getElementById('baseNameGroup');
+        const selectExtension = document.getElementById('extension');
+
+        // --- 3. VARIABEL PROGRESS BAR ---
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+
+        // --- 4. FUNGSI LOG & UTILS ---
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const div = document.createElement('div');
+            div.className = `log-entry log-${type}`;
+            div.textContent = `[${timestamp}] ${message}`;
+            logArea.appendChild(div);
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+
+        function toggleForm(enable) {
+            configForm.style.opacity = enable ? '1' : '0.5';
+            configForm.style.pointerEvents = enable ? 'auto' : 'none';
+        }
+
+        // --- 5. FUNGSI TOGGLE MODE ---
+        window.toggleMode = function() {
+            const mode = document.querySelector('input[name="nameMode"]:checked').value;
+
+            // Logika Enable/Disable Input berdasarkan Mode
+            if (mode === 'keep') {
+                // Mode: Biarkan Nama Asli
+                inputBaseName.disabled = true;
+                baseNameGroup.style.opacity = '0.5';
+                selectExtension.disabled = false; // Dropdown aktif untuk ganti ekstensi
+                selectExtension.style.opacity = '1';
+            } else if (mode === 'rename_keep_ext') {
+                // Mode: Ubah Nama (Tetap Ekstensi Asli)
+                inputBaseName.disabled = false;
+                baseNameGroup.style.opacity = '1';
+                selectExtension.disabled = true; // Dropdown nonaktif (karena pakai ekstensi asli)
+                selectExtension.style.opacity = '0.5';
+            } else {
+                // Mode: Ubah Nama & Ekstensi (Massal)
+                inputBaseName.disabled = false;
+                baseNameGroup.style.opacity = '1';
+                selectExtension.disabled = false; // Dropdown aktif
+                selectExtension.style.opacity = '1';
+            }
+        };
+
+        // --- 6. FUNGSI UPDATE PROGRESS ---
+        function updateProgress(current, total) {
+            const percentage = Math.round((current / total) * 100);
+            progressFill.style.width = percentage + '%';
+            progressText.innerText = percentage + '%';
+        }
+
+        function resetProgress() {
+            progressFill.style.width = '0%';
+            progressText.innerText = '0%';
+        }
+
+        // --- 7. EVENT LISTENER: PILIH FOLDER ---
+        btnSelectFolder.addEventListener('click', async () => {
+            try {
+                directoryHandle = await window.showDirectoryPicker({
+                    mode: 'readwrite',
+                    id: 'bulk-modifier-folder'
+                });
+
+                folderNameText.textContent = `Folder: ${directoryHandle.name}`;
+                document.getElementById('folderStatus').classList.add('active');
+                log(`Folder "${directoryHandle.name}" terhubung.`, 'success');
+
+                await scanDirectory(directoryHandle);
+
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    log(`Gagal membuka folder: ${err.message}`, 'error');
+                }
+            }
+        });
+
+        async function scanDirectory(dirHandle) {
+            log('Membaca isi folder...', 'info');
+            fileHandles = [];
+            try {
+                for await (const entry of dirHandle.values()) {
+                    if (entry.kind === 'file') {
+                        fileHandles.push(entry);
+                    }
+                }
+                fileHandles.sort((a, b) => a.name.localeCompare(b.name));
+                
+                fileCountDisplay.textContent = `${fileHandles.length} File`;
+                toggleForm(true);
+                log(`Ditemukan ${fileHandles.length} file.`, 'success');
+
+            } catch (err) {
+                log(`Gagal scan folder: ${err.message}`, 'error');
+            }
+        }
+
+        // --- 8. EVENT LISTENER: PROSES FILE ---
+        btnProcess.addEventListener('click', async () => {
+            if (!directoryHandle || fileHandles.length === 0) {
+                log('Pilih folder terlebih dahulu.', 'warn');
+                return;
+            }
+
+            const baseName = inputBaseName.value.trim();
+            const extChoice = selectExtension.value;
+            const mode = document.querySelector('input[name="nameMode"]:checked').value;
+
+            // Validasi
+            if ((mode === 'rename' || mode === 'rename_keep_ext') && !baseName) {
+                log('Nama dasar tidak boleh kosong saat mode yang memilih nama baru.', 'error');
+                return;
+            }
+
+            // Reset UI
+            btnProcess.disabled = true;
+            btnProcess.textContent = 'Sedang Memproses...';
+            resetProgress();
+            logArea.innerHTML = ''; 
+            
+            let modeText = '';
+            if(mode === 'rename') modeText = 'Ubah Nama & Ekstensi';
+            else if(mode === 'rename_keep_ext') modeText = 'Ubah Nama (Tetap Ekstensi)';
+            else modeText = 'Biarkan Nama Asli';
+
+            log(`--- PROSES DIMULAI (Mode: ${modeText}) ---`, 'info');
+
+            let successCount = 0;
+            let errorCount = 0;
+
+            for (let i = 0; i < fileHandles.length; i++) {
+                const fileHandle = fileHandles[i];
+                
+                try {
+                    const oldName = fileHandle.name;
+                    const lastDot = oldName.lastIndexOf('.');
+                    const originalExt = lastDot !== -1 ? oldName.substring(lastDot) : ''; // Ekstensi asli (.jpg)
+                    const nameWithoutExt = lastDot !== -1 ? oldName.substring(0, lastDot) : oldName;
+
+                    let newName = '';
+                    let finalExt = '';
+
+                    // LOGIKA PENAMAAN BERDASARKAN MODE
+                    if (mode === 'rename') {
+                        // Mode 1: Massal Rename (Base + Index + DropdownExt)
+                        finalExt = (extChoice === 'custom') ? originalExt : extChoice;
+                        newName = `${baseName}${i + 1}${finalExt}`;
+                    
+                    } else if (mode === 'rename_keep_ext') {
+                        // Mode 3: Rename + Keep Original Ext (Base + Index + OriginalExt)
+                        // Abaikan Dropdown Ekstensi
+                        newName = `${baseName}${i + 1}${originalExt}`;
+                    
+                    } else {
+                        // Mode 2: Keep Name (Name + DropdownExt)
+                        finalExt = (extChoice === 'custom') ? originalExt : extChoice;
+                        newName = `${nameWithoutExt}${finalExt}`;
+                    }
+
+                    if (oldName === newName) {
+                        log(`[SKIP] ${oldName} sudah sesuai.`, 'info');
+                        successCount++;
+                    } else {
+                        // Rename
+                        await fileHandle.move(newName);
+                        log(`[OK] ${oldName} -> ${newName}`, 'success');
+                        successCount++;
+                    }
+
+                } catch (err) {
+                    log(`[GAGAL] ${fileHandle.name} (${err.message})`, 'error');
+                    errorCount++;
+                }
+
+                updateProgress((i + 1), fileHandles.length);
+            }
+
+            log(`--- SELESAI: ${successCount} Sukses, ${errorCount} Gagal ---`, 'info');
+            
+            await scanDirectory(directoryHandle);
+            
+            btnProcess.disabled = false;
+            btnProcess.textContent = 'Proses File';
+        });
+
+        // --- 9. BERSIHKAN LOG ---
+        btnClearLog.addEventListener('click', () => {
+            logArea.innerHTML = '';
+            log('Log dibersihkan.', 'info');
+            resetProgress();
+        });
+    });
+</script>
+
+</body>
+</html>
